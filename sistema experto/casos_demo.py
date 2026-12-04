@@ -1,7 +1,7 @@
 
 """
 CASOS DE DEMOSTRACIÓN (personas ficticias) para la presentación y las pruebas.
-Cada caso es un diccionario con las respuestas de la encuesta.
+
 """
 
 CASOS_DEMO = {
