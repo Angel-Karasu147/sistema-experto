@@ -1,34 +1,7 @@
-# -*- coding: utf-8 -*-
-"""
-BASE DE CONOCIMIENTO - Sistema Experto de Rutinas de Ejercicio (prototipo)
 
-Aquí vive TODO el conocimiento del dominio. El motor de inferencia no sabe nada
-de ejercicio: solo lee las estructuras de este archivo. Para ajustar el sistema
-(o cambiar de dominio) basta con editar este archivo.
 
-Representación (Python puro: tuplas, listas y diccionarios)
-  - Hecho:      (atributo, valor)                 ("nivel", "principiante")
-  - Condición:  (atributo, operador, valor)       ("imc", ">=", 30)
-  - Regla:      diccionario creado con regla():
-                  id, fase, prioridad,
-                  si        -> lista de condiciones unidas por Y,
-                  entonces  -> lista de hechos que se concluyen,
-                  fuente, justificacion
 
-Operadores: ==  !=  <  <=  >  >=
-            en        (el valor del atributo está dentro de una tupla)
-            contiene  (la lista/tupla del atributo contiene el valor)
-            no_vacio  (la lista/tupla del atributo no está vacía)
-
-NOTA: las reglas de este prototipo se basan en criterios generales (OMS,
-clasificación del IMC) y en criterios de diseño del prototipo. Deben
-contrastarse con las reglas R1..Rn del documento del primer avance
-(entrevista al entrenador E1) antes de la versión final.
-"""
-
-# ---------------------------------------------------------------------------
-# 1. ESTRUCTURA GENERAL
-# ---------------------------------------------------------------------------
+# 1. Estructura genereal 
 
 # Atributos que acumulan varios valores (los demás guardan un solo valor).
 MULTIVALUADOS = ("restriccion", "advertencia")
@@ -40,13 +13,13 @@ EQUIPOS = ("ninguno", "basico", "completo")
 #   1 clasificación de los datos · 2 perfil (nivel, límite de intensidad, restricciones)
 #   3 diseño del plan · 4 estructura semanal · 5 evaluación final
 
-# ---------------------------------------------------------------------------
+
 # 2. HECHOS QUE SE PREGUNTAN AL USUARIO (encuesta)
-#    El orden del diccionario es el orden de las preguntas.
-# ---------------------------------------------------------------------------
+#    El orden del diccionario es el orden de las preguntas
 
 PREGUNTAS = {
-    "edad": {"texto": "¿Cuántos años tienes?", "tipo": "entero", "min": 10, "max": 99},
+    "edad": {"texto": "¿Cuántos años tienes?", "tipo": "entero", "min": 10, "max": 99,
+             "ayuda": "Valor entre 15 y 30"},
     "sexo": {"texto": "Sexo (ajusta los umbrales de las pruebas físicas)",
              "tipo": "opcion", "opciones": ("hombre", "mujer")},
     "peso_kg": {"texto": "Peso en kilogramos (ej. 68.5)", "tipo": "decimal", "min": 30, "max": 250},
@@ -56,8 +29,8 @@ PREGUNTAS = {
     "lugar": {"texto": "¿Dónde vas a entrenar?", "tipo": "opcion", "opciones": ("casa", "gym")},
     "equipo": {"texto": "¿Con qué equipo cuentas en casa?", "tipo": "opcion",
                "opciones": ("ninguno", "basico"), "solo_si": ("lugar", "==", "casa")},
-    "tiempo_sesion": {"texto": "¿Cuántos minutos puedes dedicar a cada sesión?",
-                      "tipo": "entero", "min": 10, "max": 180},
+    "tiempo_sesion": {"texto": "¿Cuánto tiempo puedes dedicar a cada sesión?",
+                      "tipo": "entero", "min": 10, "max": 180, "duracion": True},
     "dias_disponibles": {"texto": "¿Cuántos días por semana puedes entrenar?",
                          "tipo": "entero", "min": 1, "max": 7},
     # Encuesta de acondicionamiento físico (pedida por la profesora)
@@ -69,15 +42,15 @@ PREGUNTAS = {
                     "tipo": "entero", "min": 0, "max": 200},
     # Salud (pedida por la profesora): lesiones y enfermedades
     "lesion": {"texto": "¿Tienes alguna lesión actual o reciente?", "tipo": "lista",
-               "opciones": ("rodilla", "hombro", "espalda_baja", "otra")},
+               "opciones": ("rodilla", "hombro", "espalda_baja", "ninguna")},
     "enfermedad": {"texto": "¿Padeces alguna enfermedad o condición de salud?", "tipo": "lista",
-                   "opciones": ("cardiovascular", "asma", "diabetes", "otra")},
+                   "opciones": ("cardiovascular", "asma", "diabetes", "ninguna")},
 }
 
-# ---------------------------------------------------------------------------
+
 # 3. ATRIBUTOS CALCULADOS (fórmulas; no son reglas SI-ENTONCES)
 #    El motor los calcula en cuanto conoce todas sus entradas.
-# ---------------------------------------------------------------------------
+
 
 CALCULADOS = {
     "imc": {
@@ -96,11 +69,11 @@ CALCULADOS = {
         "texto": "minutos_semana = dias_semana * tiempo_sesion",
     },
 }
-# ---------------------------------------------------------------------------
+
 # 4. REGLAS SI-ENTONCES
 #    prioridad: mayor número = se dispara primero (y gana si hay conflicto).
 #    Una regla con si=[] es una regla "por defecto" (prioridad 1, la última).
-# ---------------------------------------------------------------------------
+
 
 F_IMC = "OMS: clasificación del IMC en adultos"
 F_OMS = "OMS (2020): Directrices sobre actividad física y comportamiento sedentario"
@@ -114,7 +87,7 @@ def regla(codigo, fase, prioridad, si, entonces, fuente, justificacion):
 
 
 REGLAS = [
-    # ---- FASE 1: clasificación de los datos ------------------------------
+    #  FASE 1: clasificación de los datos 
     regla("R01", 1, 10, [("imc", "<", 18.5)], [("categoria_imc", "bajo_peso")],
           F_IMC, "Un IMC menor a 18.5 se clasifica como bajo peso."),
     regla("R02", 1, 10, [("imc", ">=", 18.5), ("imc", "<", 25)], [("categoria_imc", "normal")],
@@ -154,7 +127,7 @@ REGLAS = [
     regla("R17", 1, 10, [("sexo", "==", "mujer"), ("lagartijas", ">=", 15)], [("f_lagartijas", "alto")],
           F_PRO, "Mujeres: 15 o más lagartijas indica fuerza de empuje alta."),
 
-    # ---- FASE 2: perfil (nivel, límite de intensidad, restricciones) ------
+    #  FASE 2: perfil (nivel, límite de intensidad, restricciones)
     regla("R18", 2, 30, [("f_sentadillas", "==", "bajo")], [("nivel", "principiante")],
           F_PRO, "Criterio conservador: si una prueba es baja, el nivel es principiante."),
     regla("R19", 2, 30, [("f_lagartijas", "==", "bajo")], [("nivel", "principiante")],
@@ -206,7 +179,7 @@ REGLAS = [
           [("advertencia", "fuera_de_alcance")],
           F_PRO, "Fuera del público objetivo (14 a 30 años) el resultado es solo orientativo."),
 
-    # ---- FASE 3: diseño del plan -------------------------------------------
+    #  FASE 3: diseño del plan 
     regla("R38", 3, 30, [("limite_intensidad", "==", "baja")], [("intensidad", "baja")],
           F_PRO, "El límite de intensidad baja manda sobre el nivel."),
     regla("R39", 3, 25, [("limite_intensidad", "==", "moderada"), ("nivel", "en", ("intermedio", "avanzado"))],
@@ -257,7 +230,7 @@ REGLAS = [
           [("esquema", "3 series x 12-15 repeticiones en circuito, descanso 30-45 s")],
           F_PRO, "Otros objetivos: circuito con descansos cortos."),
 
-    # ---- FASE 4: estructura semanal ----------------------------------------
+    #  FASE 4: estructura semanal 
     regla("R56", 4, 10, [("dias_semana", "<=", 3)], [("estructura", "full_body")],
           F_PRO, "Con 3 días o menos se entrena cuerpo completo en cada sesión."),
     regla("R57", 4, 10, [("dias_semana", "==", 4)], [("estructura", "torso_pierna")],
@@ -265,7 +238,7 @@ REGLAS = [
     regla("R58", 4, 10, [("dias_semana", ">=", 5)], [("estructura", "push_pull_legs")],
           F_PRO, "Con 5 días o más se divide en empuje, tracción y pierna."),
 
-    # ---- FASE 5: evaluación final --------------------------------------------
+    #  FASE 5: evaluación final
     regla("R59", 5, 10, [("grupo_edad", "en", ("adulto_joven", "mayor_de_30")), ("minutos_semana", "<", 150)],
           [("advertencia", "complementar_oms")],
           F_OMS, "Los adultos deben acumular al menos 150 min semanales de actividad física."),
@@ -273,11 +246,11 @@ REGLAS = [
           F_OMS, "La OMS recomienda al menos 2 días de fortalecimiento muscular."),
 ]
 
-# ---------------------------------------------------------------------------
+
 # 5. CATÁLOGO DE EJERCICIOS (conocimiento declarativo)
 #    (nombre, grupo, equipo_minimo, nivel_minimo, impacto, zonas_a_evitar)
 #    zonas: "rodilla", "hombro", "espalda", "carga_maxima"
-# ---------------------------------------------------------------------------
+
 
 CATALOGO = (
     # pierna
@@ -358,9 +331,9 @@ SESIONES = {
 # Cantidad de ejercicios de fuerza según el formato de la sesión.
 EJERCICIOS_POR_FORMATO = {"circuito_corto": 4, "estandar": 6, "extendido": 8}
 
-# ---------------------------------------------------------------------------
+
 # 6. TEXTOS PARA MOSTRAR AL USUARIO
-# ---------------------------------------------------------------------------
+
 
 NOMBRES_ATRIBUTOS = {
     "edad": "Edad", "sexo": "Sexo", "peso_kg": "Peso (kg)", "estatura_m": "Estatura (m)",
@@ -384,7 +357,7 @@ ETIQUETAS = {
     "resistencia": "Mejorar resistencia", "salud_general": "Salud general",
     "casa": "Casa", "gym": "Gimnasio",
     "ninguno": "Ninguno", "basico": "Básico (mancuernas, bandas, silla)", "completo": "Completo (gimnasio)",
-    "rodilla": "Rodilla", "hombro": "Hombro", "espalda_baja": "Espalda baja", "otra": "Otra",
+    "rodilla": "Rodilla", "hombro": "Hombro", "espalda_baja": "Espalda baja", "ninguna": "Ninguna",
     "cardiovascular": "Cardiovascular (incluye hipertensión)", "asma": "Asma", "diabetes": "Diabetes",
     "bajo_peso": "Bajo peso", "normal": "Peso normal", "sobrepeso": "Sobrepeso", "obesidad": "Obesidad",
     "menor_de_14": "Menor de 14 años", "adolescente": "Adolescente (14-17)",

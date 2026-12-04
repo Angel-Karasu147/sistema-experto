@@ -1,12 +1,7 @@
-# -*- coding: utf-8 -*-
+
 """
 SISTEMA EXPERTO DE RUTINAS DE EJERCICIO - interfaz gráfica (tkinter)
 
-Ejecutar:   python gui.py        (tkinter viene incluido con Python; no se instala nada)
-
-Solo cambia la presentación: el razonamiento sigue en motor_inferencia.py,
-las reglas en base_conocimiento.py y la rutina en generador_rutina.py.
-La versión de consola sigue disponible en main.py.
 """
 
 import sys
@@ -17,11 +12,11 @@ from tkinter import ttk
 from base_conocimiento import PREGUNTAS, NOMBRES_ATRIBUTOS, MENSAJES
 from generador_rutina import armar_rutina
 from casos_demo import CASOS_DEMO
-from main import etiqueta, convertir, crear_motor, METAS, AVISO
+from main import etiqueta, convertir, crear_motor, METAS
 
-# ---------------------------------------------------------------------------
+
 # Paleta (modo oscuro)
-# ---------------------------------------------------------------------------
+
 BG = "#0f172a"
 CARD = "#1e293b"
 CARD2 = "#273449"
@@ -63,9 +58,8 @@ class Cancelado(Exception):
     """El usuario salió de una consulta a la mitad."""
 
 
-# ---------------------------------------------------------------------------
 # Piezas visuales reutilizables
-# ---------------------------------------------------------------------------
+
 
 def rect_redondeado(canvas, x1, y1, x2, y2, r, **opciones):
     puntos = [x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r, x2, y2 - r, x2, y2,
@@ -80,7 +74,7 @@ def txt(master, texto, tam=11, negrita=False, color=None, bg=None, ajustar=True,
                            fg=color or TEXTO, bg=bg or str(master.cget("bg")),
                            justify=justify, anchor=anchor)
     if ajustar:
-        ancho_actual = [0]               # (no se usa cget: en Windows devuelve un objeto Tcl)
+        ancho_actual = [0]            
 
         def al_cambiar_tamano(evento, lb=etiqueta_tk):
             if evento.width > 20 and ancho_actual[0] != evento.width:
@@ -275,9 +269,9 @@ class Desplazable(tk.Frame):
         self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(self.ventana, width=e.width))
 
 
-# ---------------------------------------------------------------------------
+
 # Aplicación
-# ---------------------------------------------------------------------------
+
 
 class App(tk.Tk):
     def __init__(self):
@@ -315,7 +309,7 @@ class App(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self.cerrar)
         self.menu()
 
-    # ----- estructura general ------------------------------------------------
+    #  estructura general
 
     def _cabecera(self):
         barra = tk.Frame(self, bg=CARD, highlightthickness=1, highlightbackground=BORDE)
@@ -375,7 +369,7 @@ class App(tk.Tk):
             self._cancelado = True
             self._espera.set("cancelado")
 
-    # ----- menú --------------------------------------------------------------
+    # menú
 
     def menu(self):
         self.limpiar()
@@ -417,9 +411,8 @@ class App(tk.Tk):
             txt(interior, "Empezar  →", 11, True, color=color, ajustar=False).pack(anchor="w")
             activar_clic(ext, comando)
 
-        txt(marco, AVISO, 9, color=SUAVE, cursiva=True).pack(side="bottom", fill="x", pady=(10, 0))
 
-    # ----- listas (consulta puntual / demos) ------------------------------------
+    #  listas (consulta puntual / demos) 
 
     def pantalla_lista(self, titulo, subtitulo, items, al_elegir, color):
         self.limpiar()
@@ -459,7 +452,7 @@ class App(tk.Tk):
                             "Personas ficticias con sus respuestas ya cargadas. Elige una para ver el resultado.",
                             items, lambda i: self.ver_demo(nombres[i]), VERDE)
 
-    # ----- pantalla de pregunta ------------------------------------------------
+    #  pantalla de pregunta 
 
     def pantalla_pregunta(self, definicion, numero, total, inicial, al_siguiente,
                           al_atras=None, porque=None, ultimo=False, insignia=None):
@@ -493,12 +486,15 @@ class App(tk.Tk):
         mensaje = txt(card, "", 10, color=ROJO)
 
         if tipo in ("entero", "decimal"):
-            txt(zona, "Valor entre %s y %s" % (definicion["min"], definicion["max"]), 10, color=SUAVE).pack(
-                fill="x", pady=(0, 8))
+            if definicion.get("duracion"):
+                ayuda_valor = "Entre 10 min y 3 h. Escribe minutos (45) u horas (1h 30, 1:30 o 1.5 h)"
+            else:
+                ayuda_valor = definicion.get("ayuda") or "Valor entre %s y %s" % (definicion["min"], definicion["max"])
+            txt(zona, ayuda_valor, 10, color=SUAVE).pack(fill="x", pady=(0, 8))
             borde = tk.Frame(zona, bg=BORDE)
             borde.pack(anchor="w")
             entrada = tk.Entry(borde, font=fuente(20), bg=CARD2, fg=TEXTO, insertbackground=ACENTO, relief="flat",
-                               bd=0, highlightthickness=0, width=10, selectbackground=ACENTO,
+                               bd=0, highlightthickness=0, width=12, selectbackground=ACENTO,
                                selectforeground=OSCURO)
             entrada.pack(padx=2, pady=2, ipadx=14, ipady=10)
             entrada.bind("<FocusIn>", lambda e: borde.configure(bg=ACENTO))
@@ -510,20 +506,26 @@ class App(tk.Tk):
             leer = lambda: entrada.get().strip()
         else:
             multiple = tipo == "lista"
-            elegidos = set(inicial) if multiple and inicial else ({inicial} if inicial else set())
             if multiple:
-                txt(zona, "Puedes marcar varias. Si no aplica ninguna, déjalo sin marcar.", 10, color=SUAVE).pack(
+                # una lista contestada y vacía equivale a "Ninguna"
+                elegidos = set(inicial) if inicial else ({"ninguna"} if inicial is not None else set())
+            else:
+                elegidos = {inicial} if inicial else set()
+            if multiple:
+                txt(zona, "Puedes marcar varias. Si no tienes ninguna, marca «Ninguna».", 10, color=SUAVE).pack(
                     fill="x", pady=(0, 10))
             rejilla = tk.Frame(zona, bg=CARD)
             rejilla.pack(fill="x")
             tarjetas = []
 
             def cambio(tocada):
-                if not multiple:
-                    for t in tarjetas:
-                        if t is not tocada and t.sel:
-                            t.sel = False
-                            t.pintar()
+                for t in tarjetas:
+                    if t is tocada or not t.sel:
+                        continue
+                    # una sola opción; o, en listas, "Ninguna" excluye a las demás y viceversa
+                    if not multiple or (tocada.sel and (tocada.codigo == "ninguna" or t.codigo == "ninguna")):
+                        t.sel = False
+                        t.pintar()
 
             for i, codigo in enumerate(definicion["opciones"]):
                 rejilla.grid_columnconfigure(i % 2, weight=1, uniform="op")
@@ -533,8 +535,9 @@ class App(tk.Tk):
 
             def leer():
                 marcadas = [t.codigo for t in tarjetas if t.sel]
-                if not multiple and not marcadas:
-                    raise ValueError("Elige una opción para continuar.")
+                if not marcadas:
+                    raise ValueError("Elige una opción para continuar." if not multiple
+                                     else "Marca una opción, o «Ninguna» si no aplica.")
                 return ",".join(marcadas)
 
         mensaje.pack(fill="x", pady=(8, 0))
@@ -570,7 +573,7 @@ class App(tk.Tk):
         Boton(botones, "Ver resultado  →" if ultimo else "Siguiente  →", enviar, "primario", ancho=170).pack(side="right")
         self._al_enter = enviar
 
-    # ----- modo 1: encuesta (hacia adelante) --------------------------------------
+    #  modo 1: encuesta (hacia adelante) 
 
     def aplica(self, clave):
         condicion = PREGUNTAS[clave].get("solo_si")
@@ -620,7 +623,7 @@ class App(tk.Tk):
                                 "Calculado con las reglas del sistema experto a partir de tus respuestas.",
                                 otra=("Hacer otra encuesta", self.iniciar_encuesta))
 
-    # ----- modo 2: consulta puntual (hacia atrás) ---------------------------------
+    #  modo 2: consulta puntual (hacia atrás) 
 
     def consulta_atras(self, indice):
         texto, atributo, valor = METAS[indice]
@@ -693,7 +696,7 @@ class App(tk.Tk):
         Boton(botones, "Volver al menú", self.menu, "secundario").pack(side="left")
         Boton(botones, "Otra consulta", self.elegir_consulta, "primario").pack(side="right")
 
-    # ----- modo 3: casos de demostración -------------------------------------------
+    #  modo 3: casos de demostración 
 
     def ver_demo(self, nombre):
         datos = CASOS_DEMO[nombre]
@@ -706,7 +709,7 @@ class App(tk.Tk):
         self.pantalla_resultado(memoria, principal, resto.rstrip(")"), datos=datos,
                                 otra=("Ver otro caso", self.elegir_demo))
 
-    # ----- resultado completo -----------------------------------------------------------
+    #  resultado completo 
 
     def pantalla_resultado(self, memoria, titulo, subtitulo, datos=None, otra=None):
         h = memoria.hechos
@@ -720,7 +723,7 @@ class App(tk.Tk):
         txt(marco, titulo, 26, True).pack(fill="x")
         txt(marco, subtitulo, 11, color=SUAVE).pack(fill="x", pady=(2, 18))
 
-        # --- resumen en cuatro números
+        #  resumen en cuatro números
         fila = tk.Frame(marco, bg=BG)
         fila.pack(fill="x")
         resumen = (("NIVEL", etiqueta(h.get("nivel", "—")), VERDE),
@@ -734,7 +737,7 @@ class App(tk.Tk):
             txt(interior, nombre, 8, True, color=SUAVE).pack(fill="x")
             txt(interior, valor, 20, True, color=color).pack(fill="x", pady=(4, 0))
 
-        # --- datos de la encuesta (solo en los casos de demostración)
+        #  datos de la encuesta (solo en los casos de demostración)
         if datos:
             ext, interior = tarjeta(marco, franja=MORADO)
             ext.pack(fill="x", pady=(14, 0))
@@ -749,7 +752,7 @@ class App(tk.Tk):
                 txt(celda, nombre, 9, color=SUAVE).pack(fill="x")
                 txt(celda, valor, 10, True).pack(fill="x")
 
-        # --- perfil y plan, lado a lado
+        #  perfil y plan, lado a lado
         dos = tk.Frame(marco, bg=BG)
         dos.pack(fill="x", pady=(14, 0))
         dos.grid_columnconfigure(0, weight=1, uniform="dos")
@@ -784,7 +787,7 @@ class App(tk.Tk):
         txt(interior, "Plan recomendado", 13, True, color=MORADO).pack(fill="x", pady=(0, 8))
         filas(interior, plan)
 
-        # --- restricciones y advertencias
+        #  restricciones y advertencias
         restricciones = h.get("restriccion", [])
         advertencias = h.get("advertencia", [])
         if restricciones:
@@ -798,7 +801,7 @@ class App(tk.Tk):
             txt(interior, "Advertencias", 13, True, color=ROJO).pack(fill="x", pady=(0, 6))
             vinetas(interior, [MENSAJES.get(c, c) for c in advertencias], ROJO)
 
-        # --- rutina semanal
+        # rutina semanal
         rutina = armar_rutina(h)
         txt(marco, "Rutina semanal", 20, True).pack(fill="x", pady=(26, 0))
         txt(marco, "Calentamiento de 5 a 8 minutos al inicio y estiramiento al final. "
@@ -830,11 +833,10 @@ class App(tk.Tk):
                 txt(interior, "No hay ejercicios seguros del grupo '%s' con tu equipo y restricciones: "
                               "consulta a un entrenador." % grupo, 10).pack(fill="x")
 
-        # --- razonamiento y aviso
+        #  razonamiento y aviso
         if memoria.disparadas:
             txt(marco, "Reglas disparadas por el motor: " + ", ".join(memoria.disparadas), 9, color=SUAVE).pack(
                 fill="x", pady=(22, 0))
-        txt(marco, AVISO, 9, color=SUAVE, cursiva=True).pack(fill="x", pady=(8, 0))
 
         botones = tk.Frame(marco, bg=BG)
         botones.pack(fill="x", pady=(20, 10))

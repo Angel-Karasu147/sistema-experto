@@ -1,16 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-MOTOR DE INFERENCIA - Python puro (sin importar ninguna librería)
 
-El motor es independiente del dominio: no conoce nada de ejercicio. Recibe una
-base de conocimiento (reglas, atributos calculados, preguntas) y trabaja sobre
-una memoria de trabajo con los hechos del caso actual.
-
-Contenido
-  - MemoriaTrabajo      : hechos del caso actual
-  - MotorInferencia     : encadenamiento hacia adelante, hacia atrás,
-                          resolución de conflictos y verificación de la base
-"""
 
 # Operadores disponibles en las condiciones de las reglas.
 OPERADORES = {
@@ -29,9 +17,8 @@ SIMBOLOS = {"==": "=", "!=": "!=", "<": "<", "<=": "<=", ">": ">", ">=": ">=",
             "en": "en", "contiene": "contiene"}
 
 
-# ---------------------------------------------------------------------------
+
 # Utilidades de texto (para mostrar el "por qué" de una pregunta)
-# ---------------------------------------------------------------------------
 
 def texto_valor(valor):
     """Convierte un valor a texto legible (las tuplas vacías son 'ninguna')."""
@@ -57,9 +44,9 @@ def texto_regla(regla):
     return "SI %s ENTONCES %s" % (si, entonces)
 
 
-# ---------------------------------------------------------------------------
+
 # Memoria de trabajo
-# ---------------------------------------------------------------------------
+
 
 class MemoriaTrabajo:
     """Hechos del caso actual."""
@@ -100,9 +87,9 @@ class MemoriaTrabajo:
                 return False
             self.hechos[atributo] = valor
         return True
-# ---------------------------------------------------------------------------
+
 # Motor de inferencia
-# ---------------------------------------------------------------------------
+
 
 class MotorInferencia:
 
@@ -116,7 +103,7 @@ class MotorInferencia:
     def nueva_memoria(self):
         return MemoriaTrabajo(self.multivaluados)
 
-    # ----- evaluación de condiciones --------------------------------------
+    # evaluación de condiciones
 
     def cumple(self, memoria, condicion):
         """Una condición sobre un atributo desconocido se considera NO cumplida."""
@@ -150,7 +137,7 @@ class MotorInferencia:
         if nuevos:
             memoria.disparadas.append(regla["id"])
 
-    # ----- atributos calculados ------------------------------------------
+    # atributos calculados 
 
     def _calcular(self, memoria, nombre):
         definicion = self.calculados[nombre]
@@ -168,9 +155,9 @@ class MotorInferencia:
                     self._calcular(memoria, nombre)
                     cambio = True
 
-    # ======================================================================
-    # ENCADENAMIENTO HACIA ADELANTE (dirigido por datos)
-    # ======================================================================
+   
+    # encadamiento hacia adelante  (dirigido por datos)
+    
 
     def encadenamiento_adelante(self, memoria):
         """Ciclo emparejar -> resolver conflictos -> disparar, por fases.
@@ -197,9 +184,9 @@ class MotorInferencia:
                 disparadas.add(elegida["id"])
                 self._disparar(elegida, memoria)            # 3) DISPARAR
 
-    # ======================================================================
-    # ENCADENAMIENTO HACIA ATRÁS (dirigido por objetivos)
-    # ======================================================================
+    
+    # encadenamiento hacia atras (dirigido por objetivos)
+    
 
     def demostrar(self, memoria, atributo, valor, preguntar=None):
         """Intenta demostrar la meta (atributo = valor). Pregunta al usuario
@@ -298,9 +285,9 @@ class MotorInferencia:
                 lineas.append("Para ello pruebo %s: %s" % (regla["id"], texto_regla(regla)))
         return lineas
 
-    # ======================================================================
-    # VERIFICACIÓN DE LA BASE DE CONOCIMIENTO
-    # ======================================================================
+    
+    # Verificacion de la base de conocimiento
+    
 
     def verificar_base(self):
         """Revisa la base de conocimiento y devuelve una lista de avisos."""

@@ -1,12 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-GENERADOR DE RUTINA (Python puro)
 
-Toma los hechos que dedujo el motor de inferencia (nivel, equipo, estructura,
-formato, restricciones...) y arma la rutina semanal escogiendo ejercicios del
-catálogo. Aquí NO se razona: solo se filtra y se ordena el catálogo con lo que
-el motor ya concluyó.
-"""
 
 from base_conocimiento import (CATALOGO, NIVELES, EQUIPOS, ZONA_POR_RESTRICCION,
                                SESIONES, EJERCICIOS_POR_FORMATO)

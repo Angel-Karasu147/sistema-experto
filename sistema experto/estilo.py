@@ -1,11 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-ESTILO - colores y recuadros para la consola (solo biblioteca estándar).
 
-Usa códigos ANSI. En Windows 10/11 funcionan con Terminal, PowerShell y cmd.
-Si la salida no es una terminal (por ejemplo, redirigida a un archivo) o existe
-la variable NO_COLOR, el texto sale sin colores pero con el mismo orden.
-"""
 
 import os
 import re
@@ -14,9 +7,9 @@ import textwrap
 
 ANCHO = 76
 
-# ---------------------------------------------------------------------------
+
 # Activación de colores
-# ---------------------------------------------------------------------------
+
 
 try:                                   # que los símbolos se vean bien en Windows
     sys.stdout.reconfigure(encoding="utf-8")
@@ -67,9 +60,9 @@ def _relleno(texto, ancho):
     return texto + " " * max(0, ancho - largo(texto))
 
 
-# ---------------------------------------------------------------------------
+
 # Recuadros y títulos
-# ---------------------------------------------------------------------------
+
 
 def caja(lineas, color=ACENTO, titulo=None, ancho=ANCHO):
     """Dibuja un recuadro simple con un título opcional en el borde superior."""
